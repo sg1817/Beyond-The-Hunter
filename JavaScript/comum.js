@@ -67,6 +67,12 @@ function rolarDados(qtd) {
   for (let i = 0; i < qtd; i++) dados.push(Math.floor(Math.random() * 6) + 1);
   return { dados, sucessos: dados.filter(d => d >= 5).length };
 }
+// Rola "qtd" dados de "lados" faces (D4, D6, D8, D10, D12, D20...). Usado no dano.
+function rolarDadosLados(qtd, lados) {
+  const dados = [];
+  for (let i = 0; i < qtd; i++) dados.push(Math.floor(Math.random() * lados) + 1);
+  return { dados, lados, soma: dados.reduce((total, d) => total + d, 0) };
+}
 function ajusteVantagem(vant, desv) { // as duas marcadas se anulam
   if (vant && !desv) return 2;
   if (desv && !vant) return -2;
@@ -168,7 +174,7 @@ function animarDados(caixa, r, destacar = true) { // destacar=false: sem regra d
   const spans = r.dados.map(() => { const s = el("span", "?", "dado girando"); caixa.append(s); return s; });
   if (!spans.length) return Promise.resolve();
   if (reduzirMovimento()) { spans.forEach((s, i) => revelar(s, r.dados[i], destacar)); return Promise.resolve(); }
-  const giro = setInterval(() => spans.forEach(s => s.textContent = 1 + Math.floor(Math.random() * 6)), 70);
+  const giro = setInterval(() => spans.forEach(s => s.textContent = 1 + Math.floor(Math.random() * (r.lados || 6))), 70); // r.lados: tipo do dado (padrão D6)
   return new Promise(pronto => setTimeout(() => {
     clearInterval(giro);
     spans.forEach((s, i) => setTimeout(() => { revelar(s, r.dados[i], destacar); if (i === spans.length - 1) pronto(); }, i * 110));
@@ -256,7 +262,9 @@ const paginaAtual = document.querySelector("nav a.ativo");
 if (paginaAtual) paginaAtual.scrollIntoView({ inline: "center", block: "nearest" });
 
 // ---------- Cor da aura e chama ----------
-const PRESETS_COR = [["Dourado","#d4af37"],["Azul","#3b9cff"],["Vermelho","#ff4d4d"],["Verde","#3ddc84"],["Roxo","#a855f7"],["Branco","#f5f5f5"]];
+const PRESETS_COR = [["Dourado","#d4af37"],["Laranja","#ff8c1a"],["Vermelho","#ff4d4d"],["Carmim","#c1121f"],
+  ["Rosa","#ff5fa2"],["Magenta","#e040fb"],["Roxo","#a855f7"],["Índigo","#6366f1"],["Azul","#3b9cff"],
+  ["Ciano","#22d3ee"],["Turquesa","#2dd4bf"],["Verde","#3ddc84"],["Lima","#a3e635"],["Prata","#b8c2cc"],["Branco","#f5f5f5"]];
 
 // Mistura uma cor hex com outra ([r,g,b]); f vai de 0 (igual) a 1 (cor alvo)
 function misturar(hex, alvo, f) {
@@ -273,14 +281,24 @@ function aplicarCorAura(hex) {
 // Seletor de cor + cores prontas (ids: corAura, presetsCor)
 function iniciarCorAura(p) {
   const $ = id => document.getElementById(id);
-  const mudar = hex => { p.nen.corAura = hex; $("corAura").value = hex; aplicarCorAura(hex); salvar(p); };
+  const botoes = [];
+  const marcar = hex => { // destaca a amostra escolhida e mostra o nome da cor
+    const nome = (PRESETS_COR.find(c => c[1].toLowerCase() === hex.toLowerCase()) || ["Personalizada"])[0];
+    botoes.forEach(([b, h]) => b.setAttribute("aria-pressed", String(h.toLowerCase() === hex.toLowerCase())));
+    $("nomeCor").textContent = "Cor escolhida: " + nome;
+  };
+  const mudar = hex => { p.nen.corAura = hex; $("corAura").value = hex; aplicarCorAura(hex); marcar(hex); salvar(p); };
   $("corAura").value = p.nen.corAura;
   $("corAura").addEventListener("input", () => mudar($("corAura").value));
   PRESETS_COR.forEach(([nome, hex]) => {
-    const b = botao(nome, () => mudar(hex), "sec preset");
+    const b = el("button", "", "amostra"); // amostra redonda, sem texto (o nome fica no aria-label)
+    b.type = "button"; b.title = nome; b.setAttribute("aria-label", nome);
     b.style.setProperty("--c", hex);
+    b.addEventListener("click", () => mudar(hex));
+    botoes.push([b, hex]);
     $("presetsCor").append(b);
   });
+  marcar(p.nen.corAura);
 }
 // Desenha a chama (SVG) dentro da caixa
 function criarChama(caixa) {

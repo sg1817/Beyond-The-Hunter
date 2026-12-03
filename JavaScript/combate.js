@@ -2,10 +2,12 @@ const $ = id => document.getElementById(id);
 const p = carregar();
 const TIPOS_DANO = ["Corte","Perfurante","Contundente","Nen"];
 const ALCANCES = ["Corpo a corpo","Médio","Longo"];
-const CAMPOS = ["nome","dano","tipoDano","alcance","pericia","atributo","extra","notas"];
+const DADOS_DANO = [4, 6, 8, 10, 12, 20]; // tipos de dado que o dano aceita
+const CAMPOS = ["nome","dano","ladoDano","tipoDano","alcance","pericia","atributo","extra","notas"];
 
 TIPOS_DANO.forEach(t => $("tipoDano").add(new Option(t, t)));
 ALCANCES.forEach(a => $("alcance").add(new Option(a, a)));
+DADOS_DANO.forEach(l => $("ladoDano").add(new Option("D" + l, l)));
 PERICIAS.forEach(s => $("pericia").add(new Option(s, s)));
 ATRIBUTOS.forEach(a => $("atributo").add(new Option(a, a)));
 $("arma").add(new Option("Personalizada", ""));
@@ -15,7 +17,7 @@ ARMAS.forEach(a => $("arma").add(new Option(a.nome, a.nome)));
 $("arma").addEventListener("change", () => {
   const a = ARMAS.find(x => x.nome === $("arma").value);
   if (!a) return;
-  $("nome").value = a.nome; $("dano").value = a.dano; $("alcance").value = a.alcance;
+  $("nome").value = a.nome; $("dano").value = a.dano; $("ladoDano").value = a.lado || 6; $("alcance").value = a.alcance;
   $("tipoDano").value = a.tipo; $("pericia").value = a.pericia; $("atributo").value = a.atributo;
 });
 
@@ -24,8 +26,9 @@ const limiteExtra = () => (p.nen.tecnicas["Shu"] || "Não aprendido") !== "Não 
 const dadosAtaque = a => p.atributos[a.atributo] + nivelPericia(p, a.pericia);
 
 // Regras: o ataque rola Atributo + Perícia (D6; 5 e 6 = sucesso) e só mostra os sucessos.
-// O dano é uma rolagem à parte, SEM regra de sucessos: rola os dados de dano do ataque
-// e soma os valores sorteados (mais o dano extra do Shu).
+// O dano é uma rolagem à parte, SEM regra de sucessos: rola a quantidade e o tipo de dado
+// escolhidos no ataque (ex.: 2D8) e soma os valores sorteados (mais o dano extra do Shu).
+const ladoDe = a => a.ladoDano || 6; // ataques antigos não tinham tipo de dado: eram D6
 const MAX_DADOS_DANO = 10;
 let rolando = false;
 
@@ -45,13 +48,13 @@ function rolarAtaque(a) {
 function rolarDano(a) {
   if (rolando) return;
   rolando = true;
-  const r = rolarDados(a.dano);
-  const info = el("p", `${a.nome}: rolando dano (${a.dano}D6)...`), caixa = el("div");
+  const r = rolarDadosLados(a.dano, ladoDe(a));
+  const info = el("p", `${a.nome}: rolando dano (${a.dano}D${ladoDe(a)})...`), caixa = el("div");
   $("resDano").replaceChildren(el("h3", "Dano"), info, caixa);
   animarDados(caixa, r, false).then(() => { // false = não destaca 5 e 6
     rolando = false;
     const soma = r.dados.reduce((total, d) => total + d, 0);
-    info.textContent = `${a.nome}: ${a.dano}D6 de dano`;
+    info.textContent = `${a.nome}: ${a.dano}D${ladoDe(a)} de dano`;
     $("resDano").append(
       el("p", `Dano total: ${soma + a.extra}`, "num"),
       el("p", `${r.dados.join(" + ")} = ${soma}${a.extra ? ` + ${a.extra} de dano extra` : ""}`, "suave"));
@@ -78,23 +81,24 @@ $("pvCura").addEventListener("click", () => mudarPV(1));
 desenharPV();
 
 iniciarLista(p, "ataques", {
-  vazio: () => ({ nome:"", dano:1, tipoDano:TIPOS_DANO[0], alcance:ALCANCES[0], pericia:"Luta", atributo:"Força", extra:0, notas:"" }),
-  preencher(a) { $("extra").max = limiteExtra(); $("arma").value = ""; CAMPOS.forEach(c => $(c).value = a[c]); },
+  vazio: () => ({ nome:"", dano:1, ladoDano:6, tipoDano:TIPOS_DANO[0], alcance:ALCANCES[0], pericia:"Luta", atributo:"Força", extra:0, notas:"" }),
+  preencher(a) { $("extra").max = limiteExtra(); $("arma").value = ""; CAMPOS.forEach(c => $(c).value = a[c] ?? (c === "ladoDano" ? 6 : "")); },
   ler() {
     const a = {};
     CAMPOS.forEach(c => a[c] = $(c).value);
-    a.dano = Number(a.dano); a.extra = Number(a.extra);
+    a.dano = Number(a.dano); a.ladoDano = Number(a.ladoDano); a.extra = Number(a.extra);
     return a;
   },
   validar(a) {
     if (!a.nome.trim()) return "Dê um nome ao ataque.";
-    if (!(a.dano >= 1 && a.dano <= MAX_DADOS_DANO)) return `Os dados de dano vão de 1 a ${MAX_DADOS_DANO}.`;
+    if (!DADOS_DANO.includes(a.ladoDano)) return "Escolha o tipo do dado de dano.";
+    if (!(a.dano >= 1 && a.dano <= MAX_DADOS_DANO)) return `A quantidade de dados vai de 1 a ${MAX_DADOS_DANO}.`;
     if (!(a.extra >= 0 && a.extra <= limiteExtra())) return `Dano extra só vem do Shu (máximo ${limiteExtra()}).`;
     return "";
   },
   card(a, card, acoes) {
     card.append(el("strong", a.nome),
-      el("p", `Dano ${a.dano}D6${a.extra ? " +" + a.extra : ""} · ${a.tipoDano} · ${a.alcance}`, "suave"),
+      el("p", `Dano ${a.dano}D${ladoDe(a)}${a.extra ? " +" + a.extra : ""} · ${a.tipoDano} · ${a.alcance}`, "suave"),
       el("p", `Ataque: ${a.atributo} + ${a.pericia} = ${dadosAtaque(a)}D6`, "suave"));
     if (a.notas) card.append(el("p", a.notas, "suave"));
     acoes.append(botao("Rolar ataque", () => rolarAtaque(a)), botao("Rolar dano", () => rolarDano(a)));

@@ -25,6 +25,7 @@
   <section>
     <p id="paAtual" class="num"></p>
     <p id="msg" class="suave" aria-live="polite"></p>
+    <label class="mestre"><input type="checkbox" id="modoMestre"> Modo mestre (avaliar habilidades)</label>
     <div class="grade">
       <input id="filtro" placeholder="Filtrar habilidades" aria-label="Filtrar habilidades">
       <button id="adicionar">Adicionar</button>
@@ -32,31 +33,64 @@
     <div id="lista"></div>
   </section>
 </main>
+
 <dialog id="dlg">
   <form id="form">
     <h2>Habilidade</h2>
+    <p class="suave">Você descreve o conceito e a condição. O mestre avalia e define o custo de ativação e a manutenção.</p>
+    <details>
+      <summary>As três regras do Hatsu</summary>
+      <ol class="suave">
+        <li>Quanto mais poderoso o efeito, maior deve ser seu custo ou sua restrição.</li>
+        <li>Quanto mais versátil a habilidade, mais exigentes devem ser suas condições.</li>
+        <li>Nenhum Hatsu pode ultrapassar aquilo que o personagem consegue controlar com seu domínio de Nen.</li>
+      </ol>
+    </details>
     <label>Nome <input id="nome" required></label>
     <div class="grade">
-      <label>Tipo principal <select id="tipo"></select></label>
-      <label>Tipos secundários <input id="secundarios"></label>
-      <label>Custo de aura (PA) <input type="number" id="custoAura" min="1"></label>
-      <label>Manutenção (PA por rodada) <input type="number" id="manutencao" min="0" value="0"></label>
+      <label>Tipo principal de Nen <select id="tipo"></select></label>
+      <label>Tipos secundários (opcional) <input id="secundarios"></label>
     </div>
-    <label>Descrição <textarea id="descricao"></textarea></label>
+    <label>Conceito: o que faz, como funciona e para que serve
+      <textarea id="descricao" rows="5"></textarea>
+    </label>
+    <label>Condição (obrigatória): o que limita o seu funcionamento
+      <textarea id="condicoes" rows="3"></textarea>
+    </label>
+    <div id="sugestoes" class="acoes" role="group" aria-label="Ideias de condição"></div>
     <div class="grade">
-      <label>Ativação <input id="ativacao"></label>
+      <label>Ativação (como ou quando) <input id="ativacao"></label>
       <label>Alcance <input id="alcance"></label>
       <label>Duração <input id="duracao"></label>
     </div>
-    <h2>Efeitos (quantos de cada)</h2>
-    <div class="grade" id="efeitos"></div>
-    <h2>Limitações (quantas de cada)</h2>
-    <div class="grade" id="limites"></div>
-    <label>Condições e restrições <textarea id="condicoes"></textarea></label>
-    <p class="suave">Nova habilidade custa 5 PE. Mudar tipo, custo de aura, manutenção, efeitos ou limitações depois custa 3 PE.</p>
-    <p id="pontos" class="num"></p>
     <p id="erro" class="aviso"></p>
-    <div class="acoes"><button type="button" class="sec" id="cancelar">Cancelar</button><button>Salvar</button></div>
+    <div class="acoes"><button type="button" class="sec" id="cancelar">Cancelar</button><button>Enviar para o mestre</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAvaliacao">
+  <form id="formAvaliacao">
+    <h2>Avaliação do mestre</h2>
+    <div id="resumoHabilidade"></div>
+    <fieldset>
+      <legend>Critérios</legend>
+      <div id="criterios"></div>
+    </fieldset>
+    <div class="grade">
+      <label>Custo de ativação (PA) <input type="number" id="avCusto" min="1"></label>
+      <label>Manutenção (PA por rodada) <input type="number" id="avManut" min="0" value="0"></label>
+    </div>
+    <label>Condições de utilização <textarea id="avUso" rows="3"></textarea></label>
+    <label>Limitações <textarea id="avLimites" rows="3"></textarea></label>
+    <label>Observações do mestre <textarea id="avObs" rows="3"></textarea></label>
+    <p id="avCustoPE" class="suave"></p>
+    <p id="avErro" class="aviso"></p>
+    <div class="acoes">
+      <button type="button" class="sec" id="avCancelar">Cancelar</button>
+      <button type="button" class="sec" id="avRecusar">Recusar</button>
+      <button type="button" class="sec" id="avAjustes">Pedir ajustes</button>
+      <button type="button" id="avAprovar">Aprovar</button>
+    </div>
   </form>
 </dialog>
 <script src="../JavaScript/comum.js"></script>

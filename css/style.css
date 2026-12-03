@@ -135,3 +135,31 @@ nav .sair-nav{width:auto;margin-left:auto;min-height:44px}
 .ctrl span{min-width:0;text-align:center}
 h3{margin:1.2rem 0 .2rem;font-family:Georgia,serif;font-size:1.05rem;color:var(--aura)}
 .num small{font-size:.9rem;font-weight:400;color:var(--suave);white-space:nowrap}
+
+/* ===== Alinhamento (principalmente no celular) ===== */
+.grade > label{display:flex;flex-direction:column;justify-content:flex-end}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.6rem}
+@media (max-width:700px){
+  .grade{grid-template-columns:1fr}
+  .grade:has(> div > .num){grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}
+  .grade:has(> div:nth-child(4) > .num){grid-template-columns:repeat(2,1fr)}
+  .acoes button{flex:1 1 9rem}
+  .linha-chama{align-items:center}
+}
+
+/* ===== Hatsu livre: selos de status e avaliação do mestre ===== */
+.selo{display:inline-block;margin-left:.6rem;padding:.1rem .7rem;border-radius:99px;font-size:.8rem;border:1px solid var(--borda);color:var(--suave)}
+.selo.aprovada{color:var(--aura);border-color:var(--aura)}
+.selo.ajustes{color:#e0a030;border-color:#e0a030}
+.selo.recusada{color:var(--alerta);border-color:var(--alerta)}
+fieldset{border:1px solid var(--borda);border-radius:8px;margin:.8rem 0;padding:.4rem .8rem}
+legend{color:var(--aura);padding:0 .4rem}
+#criterios label{display:flex;align-items:center;margin:0;font-size:1rem;color:var(--texto)}
+details{margin:.6rem 0}
+summary{cursor:pointer;color:var(--aura);min-height:44px;display:flex;align-items:center}
+label.mestre{display:inline-flex;align-items:center;margin-bottom:.8rem}
+
+/* ===== Amostras de cor da aura ===== */
+.amostras{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.4rem}
+.amostra{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--borda)}
+.amostra[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--c)}
